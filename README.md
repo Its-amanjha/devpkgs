@@ -33,7 +33,7 @@ Built with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and styled w
 | **`r`** | Refresh installed packages list | Local tabs |
 | **`l`** | Toggle live logs panel overlay (view active/past logs) | Dashboard |
 | **`t`** | Open dynamic Theme selector modal | Dashboard |
-| **`q` / `Ctrl+C`** | Quit application | Any |
+| **`q`  / `Ctrl+C`** | Quit application | Any |
 
 ---
 
