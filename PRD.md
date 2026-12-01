@@ -11,10 +11,17 @@ Give developers one fast terminal screen to browse packages installed through Ho
 - Filter packages whose installed and latest versions differ.
 - Refresh package lists without restarting.
 - Upgrade or remove a selected Homebrew, npm, or pip package after explicit confirmation.
+- Show action output live in the UI, including a scrollable log panel and bulk actions.
 
 ## Next release
 
-- Show action output in the UI.
+No committed items yet.
+
+## Known limitations
+
+- WinGet listing reads the `winget list` table for versions and validates identifiers against `winget export` JSON; registry-installed MSIX/ARP entries cannot be validated because winget does not export them.
+- No prebuilt release binaries yet. Building from source with Go is the only install path.
+- Package-manager calls are capped at 60 s (listing) and 30 min (actions); a slow source therefore shows an error instead of hanging.
 
 ## Non-goals
 

@@ -13,7 +13,7 @@ Built with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and styled w
 * **Multi-Select & Bulk Operations**: Highlight multiple packages using `Space` and run upgrades or removals sequentially in a single confirmation.
 * **Interactive Live Logs Panel**: Watch package installations/updates stream line-by-line in a scrollable, real-time terminal modal.
 * **Online Registry Search & Install**: Search npm, PyPI, WinGet, and Homebrew online registries from a unified Search tab, and download packages instantly.
-* **Custom Color Themes**: Switch between premium color schemes (e.g., Catppuccin Mocha, Gruvbox Dark, Tokyo Night) dynamically using a built-in theme picker modal.
+* **Custom Color Themes**: Switch between five built-in color schemes (`solace`, `gruvbox`, `nord`, `vesper`, `wave`) dynamically using a theme picker modal.
 
 -----
 
@@ -44,6 +44,8 @@ Built with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and styled w
 * Access to package managers (`brew`, `winget`, `npm`, `pip`) on your local machine.
 
 ### Installation
+
+There are no prebuilt binaries yet: installing today means building from source with Go. The install scripts below do exactly that. Prebuilt archives will be added once a `v*` tag is pushed and the release workflow runs.
 
 #### Windows
 Run the PowerShell setup script:

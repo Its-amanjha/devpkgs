@@ -2,9 +2,7 @@ package pm
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
-	"os/exec"
 	"sort"
 	"strings"
 	"time"
@@ -72,7 +70,7 @@ func SearchBrew(query string, formulaeMap map[string]FormulaData) tea.Cmd {
 
 func SearchWinget(query string) tea.Cmd {
 	return func() tea.Msg {
-		out, err := exec.Command("winget", "search", "--query", query, "--count", "25", "--accept-source-agreements").CombinedOutput()
+		out, err := runCombinedOutput(listTimeout, "winget", "search", "--query", query, "--count", "25", "--accept-source-agreements")
 		if err != nil {
 			return RegistrySearchMsg{Manager: "winget", Err: err}
 		}
@@ -93,37 +91,29 @@ func SearchWinget(query string) tea.Cmd {
 		}
 		// Parse header to find column positions
 		header := lines[sepIdx-1]
-		nameIdx := 0
-		idIdx := strings.Index(header, "Id")
-		if idIdx < 0 {
-			idIdx = strings.Index(header, "ID")
-		}
-		versionIdx := strings.Index(header, "Version")
-		if idIdx < 0 || versionIdx < 0 {
+		idStart, idEnd, verStart, verEnd, ok := wingetTableColumns(header)
+		if !ok {
 			return RegistrySearchMsg{Manager: "winget", Results: nil}
 		}
 		// Parse data rows
 		for i := sepIdx + 1; i < len(lines); i++ {
 			line := strings.TrimRight(lines[i], "\r\n")
-			if len(line) <= idIdx {
+			// Wrapped or truncated rows do not reach the Version column.
+			if len(line) <= verStart {
 				continue
 			}
-			
-			idEnd := versionIdx
-			if idEnd > len(line) {
-				idEnd = len(line)
-			}
-			id := strings.TrimSpace(line[idIdx:idEnd])
-			if id == "" {
+
+			id := strings.TrimSpace(line[idStart:min(idEnd, len(line))])
+			if id == "" || !looksLikeWingetID(id) {
 				continue
 			}
-			
-			version := ""
-			if len(line) > versionIdx {
-				version = strings.TrimSpace(line[versionIdx:])
+
+			version := strings.TrimSpace(line[verStart:min(verEnd, len(line))])
+			if fields := strings.Fields(version); len(fields) > 0 {
+				version = fields[0]
 			}
-			
-			name := strings.TrimSpace(line[nameIdx:min(idIdx, len(line))])
+
+			name := strings.TrimSpace(line[:min(idStart, len(line))])
 			
 			results = append(results, SearchResult{
 				Name:        id,
@@ -139,8 +129,8 @@ func SearchWinget(query string) tea.Cmd {
 func SearchNpm(query string) tea.Cmd {
 	return func() tea.Msg {
 		client := &http.Client{Timeout: 10 * time.Second}
-		url := fmt.Sprintf("https://registry.npmjs.org/-/v1/search?text=%s&size=25", query)
-		resp, err := client.Get(url)
+		reqURL := npmSearchURL(query)
+		resp, err := client.Get(reqURL)
 		if err != nil {
 			return RegistrySearchMsg{Manager: "npm", Err: err}
 		}
@@ -175,8 +165,8 @@ func SearchPip(query string) tea.Cmd {
 	return func() tea.Msg {
 		client := &http.Client{Timeout: 10 * time.Second}
 		// Exact match first
-		url := fmt.Sprintf("https://pypi.org/pypi/%s/json", query)
-		resp, err := client.Get(url)
+		reqURL := pypiJSONURL(query)
+		resp, err := client.Get(reqURL)
 		if err != nil {
 			return RegistrySearchMsg{Manager: "pip", Results: nil}
 		}
