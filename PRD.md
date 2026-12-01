@@ -20,7 +20,7 @@ No committed items yet.
 ## Known limitations
 
 - WinGet listing reads the `winget list` table for versions and validates identifiers against `winget export` JSON; registry-installed MSIX/ARP entries cannot be validated because winget does not export them.
-- No prebuilt release binaries yet. Building from source with Go is the only install path.
+- Release archives are produced by the release workflow when a `v*` tag is pushed; until the first tag exists, building from source with Go is the only install path.
 - Package-manager calls are capped at 60 s (listing) and 30 min (actions); a slow source therefore shows an error instead of hanging.
 
 ## Non-goals
