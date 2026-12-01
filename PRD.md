@@ -19,9 +19,9 @@ No committed items yet.
 
 ## Known limitations
 
-- WinGet listing is table-parsed; the JSON export migration is in progress.
+- WinGet listing reads the `winget list` table for versions and validates identifiers against `winget export` JSON; registry-installed MSIX/ARP entries cannot be validated because winget does not export them.
 - No prebuilt release binaries yet. Building from source with Go is the only install path.
-- Package-manager calls have no timeouts yet, so a stalled command can block a tab.
+- Package-manager calls are capped at 60 s (listing) and 30 min (actions); a slow source therefore shows an error instead of hanging.
 
 ## Non-goals
 
