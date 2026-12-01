@@ -156,7 +156,7 @@ func (m Model) renderBrewDetail(width int, height int, pkgName string, st TabSta
 
 	var contentLines []string
 	contentLines = append(contentLines, "")
-	contentLines = append(contentLines, DetailTitleStyle.Render("📦 "+pkgName))
+	contentLines = append(contentLines, DetailTitleStyle.Render("📦 " + SanitizeLine(pkgName)))
 	contentLines = append(contentLines, "")
 
 	if st.Brew.APIErr != nil {
@@ -245,7 +245,7 @@ func (m Model) renderBrewDetail(width int, height int, pkgName string, st TabSta
 func (m Model) renderNpmDetail(width int, height int, pkgName string, st TabState) string {
 	var contentLines []string
 	contentLines = append(contentLines, "")
-	contentLines = append(contentLines, DetailTitleStyle.Render("📦 "+pkgName))
+	contentLines = append(contentLines, DetailTitleStyle.Render("📦 " + SanitizeLine(pkgName)))
 	contentLines = append(contentLines, "")
 
 	if !st.NpmDetailsReady {
@@ -322,7 +322,7 @@ func (m Model) renderNpmDetail(width int, height int, pkgName string, st TabStat
 func (m Model) renderPipDetail(width int, height int, pkgName string, st TabState) string {
 	var contentLines []string
 	contentLines = append(contentLines, "")
-	contentLines = append(contentLines, DetailTitleStyle.Render("📦 "+pkgName))
+	contentLines = append(contentLines, DetailTitleStyle.Render("📦 " + SanitizeLine(pkgName)))
 	contentLines = append(contentLines, "")
 
 	if !st.PipDetailsReady {
@@ -399,7 +399,7 @@ func (m Model) renderPipDetail(width int, height int, pkgName string, st TabStat
 func (m Model) renderWingetDetail(width int, height int, pkgName string, st TabState) string {
 	var contentLines []string
 	contentLines = append(contentLines, "")
-	contentLines = append(contentLines, DetailTitleStyle.Render("📦 "+pkgName))
+	contentLines = append(contentLines, DetailTitleStyle.Render("📦 " + SanitizeLine(pkgName)))
 	contentLines = append(contentLines, "")
 
 	if st.WingetDetails == nil {
@@ -594,21 +594,25 @@ func renderSection(maxWidth int, title string, lines ...string) string {
 	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(currentTheme.Primary)
 	valueStyle := lipgloss.NewStyle().PaddingLeft(2).Foreground(currentTheme.Text)
 
-	var res []string
-	res = append(res, titleStyle.Render(title+":"))
-	for _, line := range lines {
-		wrapped := lipgloss.NewStyle().Width(maxWidth - 4).Render(line)
-		wrappedLines := strings.Split(wrapped, "\n")
-		for _, wl := range wrappedLines {
-			res = append(res, valueStyle.Render(wl))
-		}
+	// Wrap as plain text first: truncating a string that already carries ANSI
+	// styling can cut an escape sequence in half and corrupt the rest of the
+	// frame.
+	var wrapped []string
+	for _, raw := range lines {
+		text := SanitizeText(raw)
+		out := lipgloss.NewStyle().Width(maxWidth - 4).Render(text)
+		wrapped = append(wrapped, strings.Split(out, "\n")...)
 	}
 
-	if title == "Description" && len(res) > 4 {
-		res = res[:4]
-		res[3] = truncateString(res[3], maxWidth-8) + "..."
+	if title == "Description" && len(wrapped) > 3 {
+		wrapped = wrapped[:3]
+		wrapped[2] = truncateString(wrapped[2], max(0, maxWidth-8)) + "..."
 	}
 
+	res := []string{titleStyle.Render(title + ":")}
+	for _, wl := range wrapped {
+		res = append(res, valueStyle.Render(wl))
+	}
 	return strings.Join(res, "\n")
 }
 
@@ -704,10 +708,10 @@ func (m Model) renderSearchLeftPanel(width, height int) string {
 			res := m.searchResults[i]
 			badge := pmBadgeFn(res.Manager).Render(strings.ToUpper(res.Manager))
 			
-			namePart := res.Name
+			namePart := SanitizeLine(res.Name)
 			descPart := ""
 			if res.Description != "" {
-				descPart = " — " + res.Description
+				descPart = " — " + SanitizeText(res.Description)
 			}
 			
 			fullText := namePart + descPart
@@ -746,13 +750,13 @@ func (m Model) renderSearchRightPanel(width, height int) string {
 	contentLines = append(contentLines, "")
 
 	var pairs [][2]string
-	pairs = append(pairs, [2]string{"Name", res.Name})
+	pairs = append(pairs, [2]string{"Name", SanitizeLine(res.Name)})
 	pairs = append(pairs, [2]string{"Registry", strings.ToUpper(res.Manager)})
 	if res.Version != "" {
-		pairs = append(pairs, [2]string{"Version", res.Version})
+		pairs = append(pairs, [2]string{"Version", SanitizeLine(res.Version)})
 	}
 	if res.Description != "" {
-		pairs = append(pairs, [2]string{"Summary", res.Description})
+		pairs = append(pairs, [2]string{"Summary", SanitizeText(res.Description)})
 	}
 
 	maxLabel := 0
