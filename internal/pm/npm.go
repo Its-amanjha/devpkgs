@@ -41,7 +41,7 @@ func (n *NpmManager) ListInstalled() tea.Cmd {
 		if _, err := exec.LookPath("npm"); err != nil {
 			return PackageListMsg{TabIndex: n.tabIndex}
 		}
-		out, err := exec.Command("npm", "ls", "-g", "--depth=0", "--json").Output()
+		out, err := runOutput(listTimeout, "npm", "ls", "-g", "--depth=0", "--json")
 		if err != nil {
 			return PackageListMsg{TabIndex: n.tabIndex}
 		}

@@ -3,7 +3,6 @@ package pm
 import (
 	"encoding/json"
 	"net/http"
-	"os/exec"
 	"sort"
 	"strings"
 	"time"
@@ -71,7 +70,7 @@ func SearchBrew(query string, formulaeMap map[string]FormulaData) tea.Cmd {
 
 func SearchWinget(query string) tea.Cmd {
 	return func() tea.Msg {
-		out, err := exec.Command("winget", "search", "--query", query, "--count", "25", "--accept-source-agreements").CombinedOutput()
+		out, err := runCombinedOutput(listTimeout, "winget", "search", "--query", query, "--count", "25", "--accept-source-agreements")
 		if err != nil {
 			return RegistrySearchMsg{Manager: "winget", Err: err}
 		}

@@ -18,7 +18,7 @@ func (w *WingetManager) ListInstalled() tea.Cmd {
 		if _, err := exec.LookPath("winget"); err != nil {
 			return PackageListMsg{TabIndex: w.tabIndex}
 		}
-		out, err := exec.Command("winget", "list", "--accept-source-agreements", "--disable-interactivity").Output()
+		out, err := runOutput(listTimeout, "winget", "list", "--accept-source-agreements", "--disable-interactivity")
 		if err != nil {
 			return PackageListMsg{Err: err, TabIndex: w.tabIndex}
 		}
@@ -160,7 +160,7 @@ func ParseWingetShow(id string, output string) *WingetDetailData {
 
 func FetchWingetDetails(id string) tea.Cmd {
 	return func() tea.Msg {
-		out, err := exec.Command("winget", "show", "--id", id, "--accept-source-agreements", "--disable-interactivity").Output()
+		out, err := runOutput(listTimeout, "winget", "show", "--id", id, "--accept-source-agreements", "--disable-interactivity")
 		if err != nil {
 			return WingetDetailMsg{PackageID: id, Err: err}
 		}
