@@ -115,7 +115,7 @@ func FetchAllPipDetails(names []string) tea.Cmd {
 				sem <- struct{}{}
 				defer func() { <-sem }()
 
-				resp, err := client.Get(fmt.Sprintf("https://pypi.org/pypi/%s/json", pkg))
+				resp, err := client.Get(pypiJSONURL(pkg))
 				if err != nil {
 					return
 				}
