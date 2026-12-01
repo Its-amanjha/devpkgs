@@ -91,37 +91,29 @@ func SearchWinget(query string) tea.Cmd {
 		}
 		// Parse header to find column positions
 		header := lines[sepIdx-1]
-		nameIdx := 0
-		idIdx := strings.Index(header, "Id")
-		if idIdx < 0 {
-			idIdx = strings.Index(header, "ID")
-		}
-		versionIdx := strings.Index(header, "Version")
-		if idIdx < 0 || versionIdx < 0 {
+		idStart, idEnd, verStart, verEnd, ok := wingetTableColumns(header)
+		if !ok {
 			return RegistrySearchMsg{Manager: "winget", Results: nil}
 		}
 		// Parse data rows
 		for i := sepIdx + 1; i < len(lines); i++ {
 			line := strings.TrimRight(lines[i], "\r\n")
-			if len(line) <= idIdx {
+			// Wrapped or truncated rows do not reach the Version column.
+			if len(line) <= verStart {
 				continue
 			}
-			
-			idEnd := versionIdx
-			if idEnd > len(line) {
-				idEnd = len(line)
-			}
-			id := strings.TrimSpace(line[idIdx:idEnd])
-			if id == "" {
+
+			id := strings.TrimSpace(line[idStart:min(idEnd, len(line))])
+			if id == "" || !looksLikeWingetID(id) {
 				continue
 			}
-			
-			version := ""
-			if len(line) > versionIdx {
-				version = strings.TrimSpace(line[versionIdx:])
+
+			version := strings.TrimSpace(line[verStart:min(verEnd, len(line))])
+			if fields := strings.Fields(version); len(fields) > 0 {
+				version = fields[0]
 			}
-			
-			name := strings.TrimSpace(line[nameIdx:min(idIdx, len(line))])
+
+			name := strings.TrimSpace(line[:min(idStart, len(line))])
 			
 			results = append(results, SearchResult{
 				Name:        id,
