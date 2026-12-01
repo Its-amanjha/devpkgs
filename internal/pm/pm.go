@@ -2,6 +2,9 @@ package pm
 
 import (
 	"bufio"
+	"context"
+	"errors"
+	"fmt"
 	"os/exec"
 	"strings"
 
@@ -56,7 +59,13 @@ func RunStream(
 ) tea.Cmd {
 	return func() tea.Msg {
 		go func() {
-			c := exec.Command(cmdName, args...)
+			ctx, cancel := context.WithTimeout(context.Background(), actionTimeout)
+			defer cancel()
+
+			c := exec.CommandContext(ctx, cmdName, args...)
+			// Null device, never the TUI's terminal: a package manager that tries
+			// to prompt reads EOF instead of eating the user's keystrokes.
+			c.Stdin = nil
 			stdout, err := c.StdoutPipe()
 			if err != nil {
 				programChan <- LogFinishMsg{Manager: manager, Err: err}
@@ -83,6 +92,9 @@ func RunStream(
 			}
 
 			err = c.Wait()
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				err = fmt.Errorf("%s %s timed out after %s", cmdName, action, actionTimeout)
+			}
 
 			programChan <- LogFinishMsg{Manager: manager, Err: err}
 			programChan <- ActionMsg{PackageName: packageName, Action: action, Manager: manager, Err: err}

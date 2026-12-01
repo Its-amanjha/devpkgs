@@ -103,7 +103,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case pm.BrewFormulaeMsg:
 		st := &m.states[0]
 		if st.Brew != nil {
-			st.Brew.FormulaeMap = map[string]pm.FormulaData(msg)
+			st.Brew.FormulaeMap = sanitizeFormulae(map[string]pm.FormulaData(msg))
 			st.Brew.FormulaeReady = true
 			st.Brew.BrewFormulaeDone = true
 			st.progressTarget = 1.0
@@ -130,10 +130,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case pm.NpmAllDetailsMsg:
 		st := &m.states[1]
+		clean := sanitizeNpmDetails(map[string]*pm.NpmDetailData(msg))
 		if st.NpmDetails == nil {
-			st.NpmDetails = map[string]*pm.NpmDetailData(msg)
+			st.NpmDetails = clean
 		} else {
-			for k, v := range msg {
+			for k, v := range clean {
 				st.NpmDetails[k] = v
 			}
 		}
@@ -142,10 +143,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case pm.PipAllDetailsMsg:
 		st := &m.states[2]
+		clean := sanitizePipDetails(map[string]*pm.PipDetailData(msg))
 		if st.PipDetails == nil {
-			st.PipDetails = map[string]*pm.PipDetailData(msg)
+			st.PipDetails = clean
 		} else {
-			for k, v := range msg {
+			for k, v := range clean {
 				st.PipDetails[k] = v
 			}
 		}
@@ -163,7 +165,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				Description: "Details unavailable. This is a system registry package, not found in the WinGet public repository.",
 			}
 		} else if msg.Data != nil {
-			st.WingetDetails[msg.PackageID] = msg.Data
+			st.WingetDetails[msg.PackageID] = sanitizeWingetDetail(msg.Data)
 		}
 		return m, nil
 
@@ -172,12 +174,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if msg.Manager == "brew" && msg.FormulaeMap != nil {
 				st := &m.states[0]
 				if st.Brew != nil {
-					st.Brew.FormulaeMap = msg.FormulaeMap
+					st.Brew.FormulaeMap = sanitizeFormulae(msg.FormulaeMap)
 					st.Brew.FormulaeReady = true
 					st.Brew.BrewFormulaeDone = true
 				}
 			}
-			m.searchResults = append(m.searchResults, msg.Results...)
+			m.searchResults = append(m.searchResults, sanitizeSearchResults(msg.Results)...)
 			sort.Slice(m.searchResults, func(i, j int) bool {
 				return m.searchResults[i].Name < m.searchResults[j].Name
 			})
@@ -189,7 +191,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 	case pm.LogLineMsg:
-		m.logLines = append(m.logLines, msg.Line)
+		m.appendLog(SanitizeLine(msg.Line))
 		return m, ListenLogs(m.logChan)
 
 	case pm.LogFinishMsg:
@@ -202,8 +204,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if len(m.bulkQueue) > 0 {
 				m.bulkErrors = append(m.bulkErrors, msg.Err.Error())
 			}
-			m.logLines = append(m.logLines, fmt.Sprintf("Error: %v", msg.Err))
-		} else {
+			m.logLines = append(m.logLines, fmt.Sprintf("Error: %v", msg.Err))		} else {
 			m.actionStatus = fmt.Sprintf("%s completed for %s", msg.Action, msg.PackageName)
 		}
 
@@ -303,8 +304,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.logLines = nil
 				m.logScrollOffset = 0
 				m.logScrollActive = false
-				m.logActive = true
-				m.logChan = make(chan tea.Msg, 100)
+				m.startLogStream()
 				cmd := m.tabs[m.pendingTab].RunAction(m.pendingPackage, m.pendingAction, m.logChan)
 				return m, tea.Batch(cmd, ListenLogs(m.logChan))
 			case "enter", "s":
@@ -316,8 +316,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.logLines = nil
 				m.logScrollOffset = 0
 				m.logScrollActive = false
-				m.logActive = true
-				m.logChan = make(chan tea.Msg, 100)
+				m.startLogStream()
 				cmd := m.tabs[m.pendingTab].RunAction(m.pendingPackage, m.pendingAction, m.logChan)
 				return m, tea.Batch(cmd, ListenLogs(m.logChan))
 			default:

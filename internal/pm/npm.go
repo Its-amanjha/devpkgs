@@ -2,7 +2,6 @@ package pm
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"os/exec"
 	"sync"
@@ -42,7 +41,7 @@ func (n *NpmManager) ListInstalled() tea.Cmd {
 		if _, err := exec.LookPath("npm"); err != nil {
 			return PackageListMsg{TabIndex: n.tabIndex}
 		}
-		out, err := exec.Command("npm", "ls", "-g", "--depth=0", "--json").Output()
+		out, err := runOutput(listTimeout, "npm", "ls", "-g", "--depth=0", "--json")
 		if err != nil {
 			return PackageListMsg{TabIndex: n.tabIndex}
 		}
@@ -89,7 +88,7 @@ func FetchAllNpmDetails(names []string) tea.Cmd {
 				sem <- struct{}{}
 				defer func() { <-sem }()
 
-				resp, err := client.Get(fmt.Sprintf("https://registry.npmjs.org/%s/latest", pkg))
+				resp, err := client.Get(npmLatestURL(pkg))
 				if err != nil {
 					return
 				}

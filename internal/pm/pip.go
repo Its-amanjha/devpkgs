@@ -40,7 +40,7 @@ func (p *PipManager) ListInstalled() tea.Cmd {
 			return PackageListMsg{TabIndex: p.tabIndex}
 		}
 		args = append(args, "list", "--format=json")
-		out, err := exec.Command(cmd, args...).Output()
+		out, err := runOutput(listTimeout, cmd, args...)
 		if err != nil {
 			return PackageListMsg{TabIndex: p.tabIndex}
 		}
@@ -115,7 +115,7 @@ func FetchAllPipDetails(names []string) tea.Cmd {
 				sem <- struct{}{}
 				defer func() { <-sem }()
 
-				resp, err := client.Get(fmt.Sprintf("https://pypi.org/pypi/%s/json", pkg))
+				resp, err := client.Get(pypiJSONURL(pkg))
 				if err != nil {
 					return
 				}

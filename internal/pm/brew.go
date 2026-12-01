@@ -63,7 +63,7 @@ func (b *BrewManager) RunAction(name string, action Action, programChan chan<- t
 
 func (b *BrewManager) fetchList() tea.Cmd {
 	return func() tea.Msg {
-		out, err := exec.Command("brew", "list", "--formula", "--versions").Output()
+		out, err := runOutput(listTimeout, "brew", "list", "--formula", "--versions")
 		if err != nil {
 			return BrewErrMsg(err)
 		}
@@ -73,7 +73,7 @@ func (b *BrewManager) fetchList() tea.Cmd {
 		paths := make(map[string]string)
 		sizes := make(map[string]int64)
 
-		prefixOut, err := exec.Command("brew", "--prefix").Output()
+		prefixOut, err := runOutput(listTimeout, "brew", "--prefix")
 		prefix := strings.TrimSpace(string(prefixOut))
 
 		for _, line := range lines {
@@ -98,7 +98,7 @@ func (b *BrewManager) fetchList() tea.Cmd {
 
 func (b *BrewManager) fetchFormulae() tea.Cmd {
 	return func() tea.Msg {
-		out, err := exec.Command("brew", "info", "--json=v2", "--installed").Output()
+		out, err := runOutput(listTimeout, "brew", "info", "--json=v2", "--installed")
 		if err != nil {
 			return BrewFormulaeErrMsg(err)
 		}
