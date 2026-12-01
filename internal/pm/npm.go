@@ -2,7 +2,6 @@ package pm
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"os/exec"
 	"sync"
@@ -89,7 +88,7 @@ func FetchAllNpmDetails(names []string) tea.Cmd {
 				sem <- struct{}{}
 				defer func() { <-sem }()
 
-				resp, err := client.Get(fmt.Sprintf("https://registry.npmjs.org/%s/latest", pkg))
+				resp, err := client.Get(npmLatestURL(pkg))
 				if err != nil {
 					return
 				}

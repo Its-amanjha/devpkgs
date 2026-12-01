@@ -2,7 +2,6 @@ package pm
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"os/exec"
 	"sort"
@@ -139,8 +138,8 @@ func SearchWinget(query string) tea.Cmd {
 func SearchNpm(query string) tea.Cmd {
 	return func() tea.Msg {
 		client := &http.Client{Timeout: 10 * time.Second}
-		url := fmt.Sprintf("https://registry.npmjs.org/-/v1/search?text=%s&size=25", query)
-		resp, err := client.Get(url)
+		reqURL := npmSearchURL(query)
+		resp, err := client.Get(reqURL)
 		if err != nil {
 			return RegistrySearchMsg{Manager: "npm", Err: err}
 		}
@@ -175,8 +174,8 @@ func SearchPip(query string) tea.Cmd {
 	return func() tea.Msg {
 		client := &http.Client{Timeout: 10 * time.Second}
 		// Exact match first
-		url := fmt.Sprintf("https://pypi.org/pypi/%s/json", query)
-		resp, err := client.Get(url)
+		reqURL := pypiJSONURL(query)
+		resp, err := client.Get(reqURL)
 		if err != nil {
 			return RegistrySearchMsg{Manager: "pip", Results: nil}
 		}
