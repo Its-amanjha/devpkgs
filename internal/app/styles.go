@@ -5,8 +5,7 @@ import "github.com/charmbracelet/lipgloss"
 var (
 	currentTheme *Theme
 
-	violet     lipgloss.Color
-	violetDark lipgloss.Color
+	violet lipgloss.Color
 
 	TitleStyle          lipgloss.Style
 	ItemStyle           lipgloss.Style
@@ -16,19 +15,15 @@ var (
 	LoadingStyle        lipgloss.Style
 	ErrorStyle          lipgloss.Style
 	DetailTitleStyle    lipgloss.Style
-	DetailLabelStyle    lipgloss.Style
 	DetailValueStyle    lipgloss.Style
-	SearchBarStyle      lipgloss.Style
 	SearchPlaceholderStyle lipgloss.Style
 	LinkStyle           lipgloss.Style
-	SectionContentStyle lipgloss.Style
 	docStyle            lipgloss.Style
 )
 
 func applyTheme(t *Theme) {
 	currentTheme = t
 	violet = t.Primary
-	violetDark = t.Muted
 
 	TitleStyle = lipgloss.NewStyle().
 		Bold(true).
@@ -61,17 +56,8 @@ func applyTheme(t *Theme) {
 		Bold(true).
 		Foreground(violet)
 
-	DetailLabelStyle = lipgloss.NewStyle().
-		Bold(true).
-		Foreground(violet)
-
 	DetailValueStyle = lipgloss.NewStyle().
 		Foreground(t.DetailText)
-
-	SearchBarStyle = lipgloss.NewStyle().
-		Foreground(violet).
-		Bold(true).
-		Padding(0, 1)
 
 	SearchPlaceholderStyle = lipgloss.NewStyle().
 		Foreground(t.DimText).
@@ -80,10 +66,6 @@ func applyTheme(t *Theme) {
 	LinkStyle = lipgloss.NewStyle().
 		Foreground(violet).
 		Underline(true)
-
-	SectionContentStyle = lipgloss.NewStyle().
-		Foreground(t.Text).
-		Padding(0, 1)
 
 	docStyle = lipgloss.NewStyle().
 		Padding(1, 3, 1, 3)
