@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"devpkgs/internal/pm"
 )
@@ -680,47 +681,51 @@ func TestWingetDetailErrorCaching(t *testing.T) {
 }
 
 func TestRenderMSIX(t *testing.T) {
+	applyTheme(themes[0])
 	m := New()
 	m.activeTab = 3
 	m.allMode = true
-	
-	// Create some packages including MSIX
+
+	// Synthetic identifiers only: no real machine inventory in the repo.
 	pkgs := []string{
-		"ARP\\Machine\\X64\\ExampleSuiteRetail - en-gb",
+		`ARP\Machine\X64\ExampleProduct - en-gb`,
 		"Example.Editor",
-		"MSIX\\ABCDEF123456.ExampleMessenger_2.2625.101.0_x64__abc123def456",
-		"MSIX\\Microsoft.ExampleVideoExtension_2.0.7.0_x64__examplepublisher",
+		`MSIX\Example.Messenger_1.2.3.0_x64__abc123def456`,
+		`MSIX\Example.VideoExtension_1.0.0.0_x64__abc123def456`,
 	}
-	
+
 	msg := pm.PackageListMsg{
 		TabIndex: 3,
 		Packages: pkgs,
 		Versions: map[string]string{
 			pkgs[0]: "1.0",
 			pkgs[1]: "2.3",
-			pkgs[2]: "2.26",
-			pkgs[3]: "2.0",
+			pkgs[2]: "1.2.3.0",
+			pkgs[3]: "1.0.0.0",
 		},
 	}
-	
-	model, _ := m.Update(msg)
-	m = model.(Model)
+
+	next, _ := m.Update(msg)
+	m = next.(Model)
 	m.activeTab = 0
 	m.allMode = true
 	m = m.applyFilter()
-	
-	t.Logf("allDisplayPackages: %v", m.allDisplayPackages)
-	for i, pkg := range m.allDisplayPackages {
-		origin := m.allPackageOrigin[pkg]
-		maxPkgLen := 50 - 4 - 6
-		displayPkg := truncateString(pkg, maxPkgLen)
-		pkgRendered := ItemStyle.Render(displayPkg)
-		t.Logf("Item %d: pkg=%q, origin=%q, maxPkgLen=%d, displayPkg=%q (len=%d), pkgRendered=%q (len=%d)",
-			i, pkg, origin, maxPkgLen, displayPkg, len(displayPkg), pkgRendered, len(pkgRendered))
+
+	if len(m.allDisplayPackages) != len(pkgs) {
+		t.Fatalf("expected %d packages, got %d: %v", len(pkgs), len(m.allDisplayPackages), m.allDisplayPackages)
 	}
-	
-	panel := m.renderAllLeftPanel(50, 10)
-	t.Logf("Rendered panel:\n%s", panel)
+
+	// Long registry identifiers must be truncated to the panel width instead of
+	// overflowing it; this is the regression the length clamp guards against.
+	panel := m.renderAllLeftPanel(50, 12)
+	for _, line := range strings.Split(panel, "\n") {
+		if w := lipgloss.Width(line); w > 50 {
+			t.Errorf("panel line exceeds width: %d > 50: %q", w, line)
+		}
+	}
+	if !strings.Contains(panel, "Example.Editor") {
+		t.Error("short identifier should be shown in full")
+	}
 }
 
 
