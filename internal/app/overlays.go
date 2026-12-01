@@ -152,7 +152,9 @@ func (m Model) renderLogOverlay() string {
 	}
 	
 	for i := startLine; i < endLine; i++ {
-		linesToShow = append(linesToShow, m.logLines[i])
+		// Defense in depth: log lines are already filtered on ingest, but the
+		// overlay is the last stop before bytes reach the terminal.
+		linesToShow = append(linesToShow, SanitizeLine(m.logLines[i]))
 	}
 	
 	// Pad to fill box height

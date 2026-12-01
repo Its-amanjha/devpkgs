@@ -47,6 +47,10 @@ type TabState struct {
 
 type progressTick struct{}
 
+// maxLogLines caps the retained action log. A chatty install or a long bulk run
+// would otherwise grow the buffer for the lifetime of the process.
+const maxLogLines = 5000
+
 func tickCmd() tea.Cmd {
 	return tea.Tick(60*time.Millisecond, func(t time.Time) tea.Msg {
 		return progressTick{}
@@ -57,6 +61,29 @@ func ListenLogs(ch chan tea.Msg) tea.Cmd {
 	return func() tea.Msg {
 		return <-ch
 	}
+}
+
+// appendLog adds one line to the action log, dropping the oldest entries once
+// the cap is reached and keeping the scroll offset inside the new bounds.
+func (m *Model) appendLog(line string) {
+	m.logLines = append(m.logLines, line)
+	if len(m.logLines) > maxLogLines {
+		dropped := len(m.logLines) - maxLogLines
+		m.logLines = append(m.logLines[:0], m.logLines[dropped:]...)
+		m.logScrollOffset = max(0, m.logScrollOffset-dropped)
+	}
+}
+
+// startLogStream releases the listener parked on a finished stream and installs
+// a fresh channel. Closing is only safe once the previous action has reported
+// LogFinishMsg (logActive == false), which is the case everywhere this is
+// called; closing while a stream is live would race with its final sends.
+func (m *Model) startLogStream() {
+	if m.logChan != nil && !m.logActive {
+		close(m.logChan)
+	}
+	m.logChan = make(chan tea.Msg, 100)
+	m.logActive = true
 }
 
 
@@ -421,13 +448,13 @@ func (m Model) startNextBulkAction() (Model, tea.Cmd) {
 	if m.bulkIndex == 0 {
 		m.logLines = nil
 	} else {
-		m.logLines = append(m.logLines, "", fmt.Sprintf("--- %s %s (%d/%d) ---", actionStr, pkg, m.bulkIndex+1, len(m.bulkQueue)))
+		m.appendLog("")
+		m.appendLog(fmt.Sprintf("--- %s %s (%d/%d) ---", actionStr, pkg, m.bulkIndex+1, len(m.bulkQueue)))
 	}
 
 	m.logScrollOffset = 0
 	m.logScrollActive = false
-	m.logActive = true
-	m.logChan = make(chan tea.Msg, 100)
+	m.startLogStream()
 
 	if m.bulkLogs {
 		m.logOverlay = true
