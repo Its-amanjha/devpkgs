@@ -45,16 +45,19 @@ Built with [Bubble Tea](https://github.com/charmbracelet/bubbletea) and styled w
 
 ### Installation
 
-There are no prebuilt binaries yet: installing today means building from source with Go. The install scripts below do exactly that. Prebuilt archives will be added once a `v*` tag is pushed and the release workflow runs.
+Download the archive for your platform from the [Releases page](https://github.com/Its-amanjha/devpkgs/releases), or build from source with Go using the scripts below.
 
-#### Windows
-Run the PowerShell setup script:
+#### Prebuilt binaries
+Grab `devpkgs_<version>_windows_amd64.zip`, `..._darwin_arm64.tar.gz`, `..._linux_amd64.tar.gz` (or the matching architecture) from Releases and put the binary on your `PATH`. Verify against `checksums.txt` if you like.
+
+#### Build from source
+
+Windows, in PowerShell:
 ```powershell
 ./install.ps1
 ```
 
-#### macOS / Linux
-Run the shell setup script:
+macOS / Linux:
 ```bash
 ./install.sh
 ```
