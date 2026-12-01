@@ -40,7 +40,7 @@ func (p *PipManager) ListInstalled() tea.Cmd {
 			return PackageListMsg{TabIndex: p.tabIndex}
 		}
 		args = append(args, "list", "--format=json")
-		out, err := exec.Command(cmd, args...).Output()
+		out, err := runOutput(listTimeout, cmd, args...)
 		if err != nil {
 			return PackageListMsg{TabIndex: p.tabIndex}
 		}
